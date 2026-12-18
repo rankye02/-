@@ -1,0 +1,55 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>오늘도 정상영업</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#302355,#09091e 70%);font:15px/1.55 system-ui;color:#f7efff}main{max-width:540px;margin:auto;background:#11112b;min-height:100dvh;display:flex;flex-direction:column;box-shadow:0 0 65px #050511}header{text-align:center;font-size:26px;font-weight:1000;letter-spacing:-2px;padding:8px;background:linear-gradient(105deg,#29194d,#11112c,#292050)}b,.on{color:#77ffe2}small{font-size:11px;color:#cabde8;letter-spacing:0}section,nav,form,.row{display:flex;align-items:center;gap:7px;padding:8px 12px}section,nav{justify-content:space-around;border-block:1px solid #665594}section{font-size:13px}canvas{width:100%;display:block;image-rendering:pixelated}button,input,select{font:inherit;color:inherit;background:#242043;border:1px solid #47416f;padding:9px;border-radius:10px;min-width:0}button{cursor:pointer;font-weight:700}button:hover{background:#403668}button:disabled{opacity:.48;cursor:default}input,.stretch{flex:1}.go{background:#7df6da;color:#12162b}.go:hover{background:#afffee}nav button{flex:1;background:none;border:0;font-size:13px;padding:3px}nav span{display:block;font-size:24px;color:#caa4ff}#feed{flex:1;height:22vh;flex-basis:22vh;overflow:auto;padding:0 16px;overflow-wrap:anywhere}p{margin:9px 0;padding:10px 12px;background:#1e1e40;border-radius:4px 13px 13px}em{color:#d5afff;font-style:normal}dialog{width:min(94vw,490px);max-height:85dvh;overflow:auto;color:inherit;background:#171632;border:1px solid #9480c9;border-radius:20px}dialog::backdrop{background:#05041aca}h3{margin:6px 0 14px;color:#86f6da}#panel input{width:100%;margin:4px 0}#status{text-align:center;color:#f6cc98;font-size:13px}#panel button{margin:4px}#panel p{line-height:1.9}form{padding-bottom:14px}
+</style>
+<main><header>☾ 오늘도 <b>정상영업</b> ✧</header><section><b>● 영업 중</b><span id=clock></span><strong id=cash></strong><small>로컬 체험판</small></section>
+<canvas width=240 height=123 id=scene></canvas><div id=status></div>
+<div class=row><button id=talk onclick="view(0)">대화</button><button id=logs onclick="view(1)">영업 기록</button><span class=stretch></span><button onclick="eventCard()">✧ 상황 뽑기</button></div>
+<div id=feed></div><form id=chat><select id=who aria-label=캐릭터></select><input id=line placeholder="대사 또는 (행동) 입력" maxlength=300 required><button class=go>전송</button></form>
+<nav id=menu></nav></main><dialog id=box><button style="float:right" onclick="box.close()">닫기</button><div id=panel></div></dialog>
+<script>
+const key='normalshop.v1',fresh={names:['서진','유현'],pic:['',''],cash:38500,items:[2,1,0],stock:[0,0,0],jobs:[null,null],xp:[0,0],rep:0,chat:[[0,'나 왔어. 근데 이 봉투가 자꾸 울어.'],[1,'……어디서 주워 왔는데?']],log:['첫 영업을 시작했다.']};
+let s=JSON.parse(localStorage.getItem(key)||'null')||fresh,tab=0,active=-1,images=[];
+const places=['달빛 공원','폐교 음악실','막차 승강장'],mat=['달맞이꽃','잔류 사념','유령 승차권'],goods=['숙면 향초','망각의 캔커피','귀가 부적'],price=[2500,4600,7200],titles=['매장','탐색','제작','가방','휴대폰'],esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),time=()=>new Date().toTimeString().slice(0,5);
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{alert('저장 공간이 부족해요. 이미지 용량을 줄여 주세요.')}update()}
+function note(x){s.log.push(time()+' · '+x);s.log=s.log.slice(-100);if(tab)view(1)}
+function view(v){tab=v;talk.className=v?'':'on';logs.className=v?'on':'';feed.innerHTML=(v?s.log.map(x=>'<p>'+esc(x)):s.chat.map(([i,x])=>'<p>'+(i<0?'<small>✧ 상황</small>':i?'<em>'+esc(s.names[i])+'</em>':'<b>'+esc(s.names[i])+'</b>')+'　'+esc(x))).join('');feed.scrollTop=feed.scrollHeight}
+function say(i,x){s.chat.push([i,x]);s.chat=s.chat.slice(-150);view(0);save()}
+chat.onsubmit=e=>{e.preventDefault();if(line.value.trim())say(+who.value,line.value.trim());line.value=''}
+function eventCard(){let a=['냉장고 안에서 누군가 세 번 노크했다.','영수증에 두 사람의 내일 대화가 인쇄됐다.','손님이 두 사람 중 한 명에게만 보이는 꽃을 놓고 갔다.','새벽 두 시에 찍힌 둘의 사진이 도착했다. 아직 자정도 안 됐는데.','고양이가 계산대에 열쇠를 올려놓고 사람 말로 방을 달라고 한다.'];say(-1,a[Math.floor(Math.random()*a.length)])}
+function portraits(){let w=who.selectedIndex;who.innerHTML=s.names.map(n=>'<option>'+esc(n)+'</option>').join('');who.selectedIndex=Math.max(0,w);images=s.pic.map(p=>{let im=new Image();if(p)im.src=p;return im})}
+menu.innerHTML=titles.map((x,i)=>'<button onclick="openTab('+i+')"><span>'+['⌂','⌖','⚗','▣','☏'][i]+'</span>'+x+'</button>').join('');
+function btn(x,f,off=false){return '<button '+(off?'disabled':'')+' onclick="'+f+'">'+x+'</button>'}
+function openTab(i){active=i;let w=who.selectedIndex;let h='<h3>'+titles[i]+'</h3>';
+if(i===0)h+='평판 '+s.rep+' · 손님이 찾는 상품은 2회 판매마다 바뀌어요.'+goods.map((g,k)=>'<p>'+g+' × '+s.stock[k]+(hot(k)?'　<b>인기 +20%</b>':'')+'<br>'+btn('₩'+value(k).toLocaleString()+' 판매','sell('+k+')',!s.stock[k])).join('');
+if(i===1)h+=s.names.map((n,j)=>'<p><b>'+esc(n)+'</b><br>'+(s.jobs[j]?places[s.jobs[j].k]+' 탐색 중':places.map((p,k)=>btn(p+' · '+mat[k]+' '+(k+1)*10+'초','start('+j+','+k+')')).join(''))).join('');
+if(i===2)h+=esc(s.names[w])+' · 제작 숙련도 '+s.xp[w]+'<br>5회 제작할 때마다 상품 하나 추가'+goods.map((g,k)=>'<p>'+g+'<br>'+mat[k]+' '+s.items[k]+'/2 '+btn('제작','craft('+k+')',s.items[k]<2||!!s.jobs[w])).join('')+(s.jobs[w]?'탐색 중에는 제작할 수 없어요.':'');
+if(i===3)h+='공동 재료함'+mat.map((m,k)=>'<p>'+m+' × '+s.items[k]+'　/　'+goods[k]+' × '+s.stock[k]).join('')+btn('상품 판매','openTab(0)');
+if(i===4)h+='이 기기의 캐릭터 설정 · 투명 PNG 권장'+s.names.map((n,j)=>'<p>점주 '+(j+1)+'<input maxlength=8 id=n'+j+' value="'+esc(n)+'"><input type=file accept="image/png,image/jpeg,image/webp" id=f'+j+'>'+btn('기본 그림','resetPic('+j+')')).join('')+btn('변경 저장','edit()')+'<p>한 브라우저에 최근 대화 150개와 영업 기록 100개를 저장해요. 온라인 연결은 아직 지원하지 않아요.</p>';
+panel.innerHTML=h;if(!box.open)box.showModal()}
+function resetPic(j){s.pic[j]='';portraits();save()}
+async function edit(){try{let pics=[...s.pic];for(let j=0;j<2;j++){let f=document.getElementById('f'+j).files[0];if(f){let im=await createImageBitmap(f),c=document.createElement('canvas');c.width=c.height=192;let r=192/Math.max(im.width,im.height);c.getContext('2d').drawImage(im,(192-im.width*r)/2,192-im.height*r,im.width*r,im.height*r);pics[j]=c.toDataURL()}}s.pic=pics;s.names=s.names.map((n,j)=>document.getElementById('n'+j).value.trim()||n);portraits();save();view(tab);box.close()}catch{alert('이미지를 읽을 수 없어요.')}}
+function start(j,k){if(s.jobs[j])return;s.jobs[j]={k,end:Date.now()+10000*(k+1)};note(s.names[j]+' · '+places[k]+' 출발');save();openTab(1)}
+function craft(k){let w=who.selectedIndex;if(s.items[k]<2||s.jobs[w])return;s.items[k]-=2;let count=++s.xp[w]%5?1:2;s.stock[k]+=count;note(s.names[w]+' · '+goods[k]+' 제작 × '+count);save();openTab(2)}
+function hot(k){return Math.floor(s.rep/2)%3===k}
+function value(k){return Math.round(price[k]*(hot(k)?1.2:1))}
+function sell(k){if(!s.stock[k])return;s.stock[k]--;s.cash+=value(k);note(goods[k]+' 판매 +₩'+value(k));s.rep++;save();openTab(0)}
+function update(){cash.textContent='₩ '+s.cash.toLocaleString();clock.textContent='☾ '+time();document.getElementById('status').textContent=s.jobs.map((j,i)=>s.names[i]+' · '+(j?places[j.k]+' '+Math.max(0,Math.ceil((j.end-Date.now())/1000))+'초':'매장')).join('　')}
+function tick(){s.jobs.forEach((j,i)=>{if(j&&j.end<=Date.now()){s.items[j.k]+=2;s.jobs[i]=null;note(s.names[i]+' 귀환 · '+mat[j.k]+' +2');save();if(box.open&&active!==4)openTab(active)}});update();draw()}
+const ctx=scene.getContext('2d'),ink='#171331',mint='#79ffe5';
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function draw(){
+let r=rect;r(0,0,240,123,'#30204c');r(3,0,99,104,'#5841a5');
+for(let i=0;i<12;i++){let h=25+i*17%49;r(i*9,100-h,8,h,'#29215d');for(let j=0;j<h-4;j+=5)r(i*9+2,102-h+j,3,2,j%3?'#8260cd':'#f792db')}
+for(let i=0;i<66;i++)r(i*31%98,(i*23+Math.floor(Date.now()/500)*4)%96,1,4,'#b6d8ff88');
+for(let x of [0,42,98])r(x,0,4,104,ink);
+r(0,90,101,6,ink);r(9,19,26,52,'#ff7cce');r(10,20,24,50,'#512954');ctx.font='bold 12px sans-serif';ctx.fillStyle='#ffd4fa';ctx.fillText('영',16,40);ctx.fillText('업',16,58);
+for(let y of [7,33,59,85]){r(106,y,134,23,ink);r(106,y+22,134,3,'#995573');for(let x=110;x<236;x+=11){let h=8+x*y%9;r(x+2,y+18-h,3,4,'#e69578');r(x,y+22-h,7,h,['#905adc','#35999a','#af4568','#5261b1'][x%4]);r(x+1,y+24-h,2,3,'#ffe6a9')}}
+for(let x of [76,171]){r(x,0,2,17,ink);r(x-6,14,14,4,'#b75c63');r(x-9,18,20,3,'#ffa15f');r(x-5,21,12,3,'#ffefbf');let g=ctx.createRadialGradient(x,23,1,x,23,32);g.addColorStop(0,'#ffb35599');g.addColorStop(1,'#ff935500');r(x-32,0,64,58,g)}
+r(0,101,240,22,'#482645');
+for(let j=0;j<2;j++){if(s.jobs[j])continue;let x=80+j*82,im=images[j];if(im.naturalWidth)ctx.drawImage(im,x-33,37,66,66);else{
+let hair=j?'#dbc2ff':'#39294e';r(x-18,53,36,31,ink);r(x-15,48,30,37,ink);r(x-16,55,32,26,hair);r(x-13,50,26,16,hair);r(x-13,65,26,13,'#ffd0b3');r(x-10,78,20,4,'#ffd0b3');for(let d of [-8,5]){r(x+d+(j?-1:2),67,3,6,ink);r(x+d,74,4,2,'#ff918e')}r(x-13,61,8,8,hair);r(x-2,61,4,5,hair);r(x-14,82,28,21,ink);r(x-9,85,18,18,'#296080');r(x-2,90,5,5,'#ffc582')}
+r(x-25,32,50,12,ink);ctx.font='bold 8px sans-serif';ctx.fillStyle=mint;ctx.textAlign='center';ctx.fillText(s.names[j],x,41,47);ctx.textAlign='left'}
+r(0,101,240,5,'#eea177');r(0,106,240,3,'#884159');for(let x=5;x<240;x+=23)r(x,114,13,1,'#c57662');r(106,81,27,19,ink);r(108,83,23,12,'#477089');r(112,87,14,2,mint);r(201,88,18,13,ink);for(let x of [201,214]){r(x,84,5,5,ink);r(x+1,94,3,2,'#fff677')}}
+portraits();view(0);tick();setInterval(tick,500)
+</script></html>
